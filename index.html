@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Siêu Thử Thách 10 Giây - Địa Lý PRO</title>
+    <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Montserrat:wght@700;900&family=Orbitron:wght@400;900&family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-deep: #010208;
+            --neon-blue: #00f2ff;
+            --neon-pink: #ff00ff;
+            --neon-gold: #ffdd00;
+            --danger: #ff0044;
+            --correct: #00ff88;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+
+        body {
+            font-family: 'Roboto', sans-serif;
+            background: var(--bg-deep);
+            color: white;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            perspective: 1000px;
+        }
+
+        /* Hiệu ứng nền Scanline và Grid */
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: 
+                linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%),
+                linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            background-size: 100% 4px, 3px 100%;
+            z-index: 100;
+            pointer-events: none;
+        }
+
+        #bg-canvas {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: -1;
+        }
+
+        header { text-align: center; margin-bottom: 30px; z-index: 10; animation: float 3s ease-in-out infinite; }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0) rotate(-1deg); }
+            50% { transform: translateY(-15px) rotate(1deg); }
+        }
+
+        h1 {
+            font-family: 'Bangers', cursive;
+            font-size: 6rem;
+            color: white;
+            text-shadow: 0 0 20px var(--neon-blue), 0 0 40px var(--neon-pink);
+        }
+
+        .subtitle {
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 900;
+            color: var(--neon-gold);
+            font-size: 1.2rem;
+            letter-spacing: 10px;
+            text-transform: uppercase;
+        }
+
+        /* Game Board */
+        .game-board {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 25px;
+            z-index: 10;
+        }
+
+        .number-btn {
+            width: 120px;
+            height: 120px;
+            border: 3px solid var(--neon-blue);
+            background: rgba(0, 242, 255, 0.1);
+            color: white;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 3rem;
+            font-weight: 900;
+            cursor: pointer;
+            position: relative;
+            clip-path: polygon(20% 0%, 100% 0%, 100% 80%, 80% 100%, 0% 100%, 0% 20%);
+            transition: all 0.3s;
+            display: flex;
+            align-items: center; justify-content: center;
+            box-shadow: 0 0 15px var(--neon-blue);
+            animation: breathe 4s infinite ease-in-out;
+        }
+
+        @keyframes breathe {
+            0%, 100% { transform: scale(1); opacity: 0.8; }
+            50% { transform: scale(1.05); opacity: 1; box-shadow: 0 0 30px var(--neon-blue); }
+        }
+
+        .number-btn:hover {
+            background: var(--neon-blue);
+            color: black;
+            transform: scale(1.2) translateY(-10px);
+            z-index: 20;
+        }
+
+        .number-btn.used {
+            opacity: 0.1;
+            pointer-events: none;
+            filter: grayscale(1);
+        }
+
+        /* Question Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            z-index: 1000;
+            display: none;
+            align-items: center; justify-content: center;
+            backdrop-filter: blur(10px);
+        }
+
+        .modal-content {
+            width: 90%; max-width: 1100px;
+            padding: 50px;
+            border: 5px solid var(--neon-blue);
+            background: #000510;
+            position: relative;
+            box-shadow: 0 0 100px rgba(0, 242, 255, 0.5);
+            animation: slideIn 0.5s cubic-bezier(0.2, 0.8, 0.2, 1.2);
+        }
+
+        @keyframes slideIn {
+            0% { transform: translateY(100vh) rotateX(45deg); opacity: 0; }
+            100% { transform: translateY(0) rotateX(0); opacity: 1; }
+        }
+
+        .timer-container {
+            width: 100%; height: 20px;
+            background: #111; border-radius: 10px;
+            margin-bottom: 25px; overflow: hidden;
+            border: 2px solid #333;
+        }
+
+        .timer-bar {
+            height: 100%; width: 100%;
+            background: linear-gradient(90deg, var(--correct), var(--neon-gold), var(--danger));
+            box-shadow: 0 0 20px var(--neon-blue);
+        }
+
+        .timer-text {
+            position: absolute; top: 10px; right: 40px;
+            font-family: 'Orbitron', sans-serif; font-size: 4rem;
+            color: var(--danger); text-shadow: 0 0 15px var(--danger);
+        }
+
+        .q-text { font-size: 2.8rem; font-weight: 900; text-align: center; margin: 40px 0; line-height: 1.2; }
+
+        .ans-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 25px; }
+
+        .ans-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid var(--neon-blue);
+            padding: 30px; border-radius: 5px;
+            color: white; font-size: 1.8rem; font-weight: 700;
+            text-align: left; cursor: pointer; transition: 0.3s;
+            position: relative; overflow: hidden;
+        }
+
+        .ans-btn::after {
+            content: ""; position: absolute; top: -50%; left: -50%;
+            width: 200%; height: 200%; background: linear-gradient(45deg, transparent, rgba(255,255,255,0.1), transparent);
+            transform: rotate(45deg); transition: 0.5s;
+        }
+
+        .ans-btn:hover:not(:disabled)::after { left: 100%; }
+
+        .ans-btn.correct { background: var(--correct) !important; color: black; box-shadow: 0 0 50px var(--correct); }
+        .ans-btn.wrong { background: var(--danger) !important; animation: shake 0.4s; }
+
+        .btn-action {
+            display: none; margin: 30px auto 0;
+            padding: 20px 60px; background: var(--neon-gold);
+            font-family: 'Orbitron', sans-serif; font-weight: 900;
+            border: none; cursor: pointer; font-size: 1.5rem;
+            box-shadow: 0 0 30px var(--neon-gold);
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-15px); }
+            40%, 80% { transform: translateX(15px); }
+        }
+
+        .critical { animation: pulse-red 0.5s infinite; }
+        @keyframes pulse-red {
+            50% { border-color: var(--danger); box-shadow: 0 0 80px var(--danger); }
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="bg-canvas"></canvas>
+
+    <header>
+        <h1>SIÊU ĐỊA LÝ</h1>
+        <div class="subtitle">THỬ THÁCH 10 GIÂY</div>
+    </header>
+
+    <div class="game-board" id="gameBoard"></div>
+
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal-content" id="modalContent">
+            <div class="timer-text" id="timerNum">10</div>
+            <div class="timer-container">
+                <div class="timer-bar" id="timerBar"></div>
+            </div>
+            
+            <div class="q-text" id="qText">Nội dung câu hỏi?</div>
+            
+            <div class="ans-grid" id="ansGrid">
+                <button class="ans-btn" onclick="checkAns(0)"></button>
+                <button class="ans-btn" onclick="checkAns(1)"></button>
+                <button class="ans-btn" onclick="checkAns(2)"></button>
+                <button class="ans-btn" onclick="checkAns(3)"></button>
+            </div>
+
+            <div id="explainBox" style="display:none; margin-top:20px; padding:20px; background:rgba(255,255,255,0.1); border-left: 5px solid var(--neon-gold);">
+                <p id="explainText" style="font-size:1.5rem; color:var(--neon-gold);"></p>
+            </div>
+
+            <button class="btn-action" id="btnNext" onclick="closeQ()">TIẾP TỤC</button>
+        </div>
+    </div>
+
+    <script>
+        const questions = [
+            { q: "Vùng Duyên hải Nam Trung Bộ bao gồm bao nhiêu tỉnh, thành phố?", a: ["8 tỉnh, thành phố", "10 tỉnh, thành phố", "9 tỉnh, thành phố", "7 tỉnh, thành phố"], c: 0, e: "Vùng bao gồm Đà Nẵng, Quảng Nam, Quảng Ngãi, Bình Định, Phú Yên, Khánh Hòa, Ninh Thuận và Bình Thuận." },
+            { q: "Hai quần đảo xa bờ thuộc chủ quyền của vùng Duyên hải Nam Trung Bộ là gì?", a: ["Cái Bầu và Cát Bà", "Hoàng Sa và Trường Sa", "Phú Quốc và Thổ Chu", "Côn Đảo và Phú Quý"], c: 1, e: "Hoàng Sa thuộc Đà Nẵng, Trường Sa thuộc Khánh Hòa." },
+            { q: "Dân cư vùng Duyên hải Nam Trung Bộ tập trung đông đúc nhất ở khu vực nào?", a: ["Vùng giáp biên giới Lào", "Các đảo xa bờ", "Đồng bằng ven biển", "Khu vực đồi núi phía Tây"], c: 2, e: "Nơi có địa hình thuận lợi, giao thương phát triển." },
+            { q: "Vùng Duyên hải Nam Trung Bộ đứng thứ mấy cả nước về sản lượng hải sản?", a: ["Thứ 1", "Thứ 3", "Thứ 4", "Thứ 2"], c: 3, e: "Đứng sau Đồng bằng sông Cửu Long." },
+            { q: "Hướng phát triển chính của kinh tế biển vùng Nam Trung Bộ hiện nay là gì?", a: ["Kinh tế biển xanh", "Ngừng đánh bắt", "Khai thác thô", "Chỉ du lịch"], c: 0, e: "Phát triển bền vững bảo vệ môi trường." },
+            { q: "Thách thức tự nhiên lớn nhất ở Ninh Thuận và Bình Thuận là gì?", a: ["Bão tuyết", "Hạn hán", "Núi lửa", "Lũ lụt"], c: 1, e: "Đây là vùng khô hạn nhất nước ta." },
+            { q: "Đâu là vịnh nước sâu có lợi thế xây dựng cảng biển chiến lược?", a: ["Vịnh Thái Lan", "Vịnh Hạ Long", "Vịnh Cam Ranh", "Vịnh Gành Rai"], c: 2, e: "Vịnh Cam Ranh là cảng quân sự - kinh tế quan trọng." },
+            { q: "Tỉ lệ dân thành thị của vùng năm 2021 khoảng bao nhiêu?", a: ["25,5%", "30,2%", "40,7%", "53,2%"], c: 2, e: "Tốc độ đô thị hóa nhanh hơn trung bình cả nước." },
+            { q: "Hoạt động kinh tế biển nào đang chuyển mạnh sang thâm canh?", a: ["Nuôi trồng hải sản", "Dầu khí", "Khai thác muối", "Vận tải"], c: 0, e: "Đầu tư thâm canh nuôi tôm hùm, cá bớp." },
+            { q: "Hạn chế lớn khiến vùng khó thu hút FDI là gì?", a: ["Thiếu lao động", "Không bờ biển", "Xa trục giao thông", "Hạ tầng chưa đồng bộ"], c: 3, e: "Hạ tầng giao thông và công nghệ là điểm nghẽn." }
+        ];
+
+        let currentIdx = -1;
+        let timeLeft = 10;
+        let timer;
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        // Canvas Hạt Bụi Nền
+        const canvas = document.getElementById('bg-canvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+
+        function resize() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+
+        class Particle {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.size = Math.random() * 2 + 1;
+                this.speedX = Math.random() * 1 - 0.5;
+                this.speedY = Math.random() * 1 - 0.5;
+                this.color = `rgba(0, 242, 255, ${Math.random()})`;
+            }
+            update() {
+                this.x += this.speedX;
+                this.y += this.speedY;
+                if (this.x > canvas.width) this.x = 0;
+                if (this.x < 0) this.x = canvas.width;
+                if (this.y > canvas.height) this.y = 0;
+                if (this.y < 0) this.y = canvas.height;
+            }
+            draw() {
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        function initParticles() {
+            particles = [];
+            for (let i = 0; i < 100; i++) particles.push(new Particle());
+        }
+
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach(p => { p.update(); p.draw(); });
+            requestAnimationFrame(animate);
+        }
+
+        function playSound(f, type = 'sine', d = 0.3) {
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = type; o.frequency.setValueAtTime(f, audioCtx.currentTime);
+            g.gain.setValueAtTime(0.1, audioCtx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + d);
+            o.connect(g); g.connect(audioCtx.destination);
+            o.start(); o.stop(audioCtx.currentTime + d);
+        }
+
+        function init() {
+            resize(); initParticles(); animate();
+            const board = document.getElementById('gameBoard');
+            for(let i=0; i<10; i++) {
+                const btn = document.createElement('button');
+                btn.className = 'number-btn';
+                btn.id = `btn-${i}`;
+                btn.innerText = i+1;
+                btn.onclick = () => openQ(i);
+                board.appendChild(btn);
+            }
+        }
+
+        function openQ(idx) {
+            currentIdx = idx;
+            timeLeft = 10;
+            playSound(500, 'square');
+            document.getElementById('qText').innerText = questions[idx].q;
+            const btns = document.querySelectorAll('.ans-btn');
+            btns.forEach((b, i) => {
+                b.innerText = `${String.fromCharCode(65+i)}. ${questions[idx].a[i]}`;
+                b.className = 'ans-btn';
+                b.disabled = false;
+            });
+            document.getElementById('explainBox').style.display = 'none';
+            document.getElementById('btnNext').style.display = 'none';
+            document.getElementById('modalOverlay').style.display = 'flex';
+            document.getElementById('modalContent').classList.remove('critical');
+            
+            clearInterval(timer);
+            timer = setInterval(() => {
+                timeLeft -= 0.1;
+                document.getElementById('timerBar').style.width = (timeLeft * 10) + '%';
+                document.getElementById('timerNum').innerText = Math.ceil(timeLeft);
+                if(timeLeft <= 3) {
+                    document.getElementById('modalContent').classList.add('critical');
+                    playSound(200, 'sawtooth', 0.05);
+                }
+                if(timeLeft <= 0) { clearInterval(timer); checkAns(-1); }
+            }, 100);
+        }
+
+        function checkAns(idx) {
+            clearInterval(timer);
+            const correct = questions[currentIdx].c;
+            const btns = document.querySelectorAll('.ans-btn');
+            btns.forEach(b => b.disabled = true);
+            document.getElementById('modalContent').classList.remove('critical');
+
+            if(idx === correct) {
+                btns[idx].classList.add('correct');
+                playSound(1000, 'sine', 0.5);
+                document.getElementById('explainText').innerText = "CỰC SIÊU! ĐÚNG RỒI ⚡";
+            } else {
+                if(idx !== -1) btns[idx].classList.add('wrong');
+                btns[correct].classList.add('correct');
+                playSound(100, 'sawtooth', 0.5);
+                document.getElementById('explainText').innerText = idx === -1 ? "HẾT GIỜ MẤT RỒI! ⏰" : "SAI MẤT RỒI! 🛑";
+            }
+
+            document.getElementById('explainText').innerText += " " + questions[currentIdx].e;
+            document.getElementById('explainBox').style.display = 'block';
+            document.getElementById('btnNext').style.display = 'block';
+            document.getElementById(`btn-${currentIdx}`).classList.add('used');
+        }
+
+        function closeQ() {
+            document.getElementById('modalOverlay').style.display = 'none';
+        }
+
+        window.onresize = resize;
+        window.onload = init;
+    </script>
+</body>
+</html>
